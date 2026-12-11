@@ -18,7 +18,11 @@ class MainActivity : ComponentActivity() {
         // Protect the PIN entry from screen capture / screen recording.
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         // Entering the app always clears the session-scoped cover-mode switch.
-        viewModel.resetCoverModeSyncOnLaunch()
+        // Only on a fresh launch: a rotation or a config change recreates the
+        // activity and must not silently turn the user's choice back off.
+        if (savedInstanceState == null) {
+            viewModel.resetCoverModeSyncOnLaunch()
+        }
         setContent {
             FakeScreenTheme {
                 FakeScreenRoot(vm = viewModel, activity = this)
