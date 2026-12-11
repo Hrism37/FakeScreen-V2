@@ -1,8 +1,12 @@
 package com.fakescreen.app.ui.screens
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,14 +27,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fakescreen.app.core.ScreenMode
+import com.fakescreen.app.ui.components.Motion
 import com.fakescreen.app.ui.components.PrimaryButton
+import com.fakescreen.app.ui.components.pressScale
 import com.fakescreen.app.ui.components.SectionCard
 import com.fakescreen.app.ui.components.TopBar
 import com.fakescreen.app.ui.theme.Accent
@@ -64,20 +73,19 @@ fun ModeSelectScreen(
             TopBar(title = "默认模式", onBack = onBack)
             Column(Modifier.padding(horizontal = 20.dp)) {
                 Text(
-                    text = "选择模拟息屏的显示方式。修改只影响下一次会话。纯黑模式进入后只有黑屏，轻触才会显示 PIN 键盘。",
+                    text = "修改只影响下一次会话。",
                     color = TextSecondary,
                     fontSize = 13.sp,
-                    lineHeight = 19.sp,
                 )
                 Spacer(Modifier.height(18.dp))
                 ModeCard(
                     mode = ScreenMode.PURE_BLACK,
                     tag = "OLED",
-                    description = "全屏纯黑覆盖，OLED 屏幕的黑色像素不发光。不读取、不修改系统亮度。",
+                    description = "全屏纯黑，OLED 黑色像素不发光。不修改系统亮度。",
                     bullets = listOf(
-                        "最稳定：只需要悬浮窗权限",
-                        "保持进入前的屏幕亮度",
-                        "适合 OLED，也适用于任何屏幕",
+                        "只需悬浮窗权限",
+                        "保持进入前的亮度",
+                        "适合所有屏幕",
                     ),
                     selected = current == ScreenMode.PURE_BLACK,
                     onClick = { onSelect(ScreenMode.PURE_BLACK) },
@@ -86,11 +94,11 @@ fun ModeSelectScreen(
                 ModeCard(
                     mode = ScreenMode.DIM,
                     tag = "LCD / OLED",
-                    description = "在纯黑覆盖的基础上尽可能降低屏幕亮度，减少 LCD 背光漏光。",
+                    description = "纯黑基础上尽可能降低亮度，减少背光漏光。",
                     bullets = listOf(
-                        "优先使用窗口级亮度，不写系统设置",
-                        "可选系统级亮度备用，退出时恢复原值",
-                        "亮度控制失败时自动降级为纯黑模式",
+                        "优先窗口级亮度",
+                        "退出时恢复原值",
+                        "失败自动降级为纯黑",
                     ),
                     selected = current == ScreenMode.DIM,
                     onClick = { onSelect(ScreenMode.DIM) },
@@ -99,11 +107,11 @@ fun ModeSelectScreen(
                 ModeCard(
                     mode = ScreenMode.TRUE_OFF,
                     tag = "SHIZUKU",
-                    description = "通过 Shizuku 的 shell 用户服务执行系统电源键，让屏幕真正熄灭，而不是画一层黑色。",
+                    description = "通过 Shizuku 执行系统电源键，真正熄灭屏幕。",
                     bullets = listOf(
-                        "需要 Shizuku 已安装、运行并授权",
-                        "熄屏后按电源键唤醒，设备锁屏仍由系统管理",
-                        "Shizuku 不可用时自动降级为纯黑覆盖",
+                        "需要 Shizuku 已授权",
+                        "锁屏仍由系统管理",
+                        "不可用时降级为纯黑",
                     ),
                     selected = current == ScreenMode.TRUE_OFF,
                     onClick = { onSelect(ScreenMode.TRUE_OFF) },
@@ -111,7 +119,7 @@ fun ModeSelectScreen(
                 Spacer(Modifier.height(18.dp))
                 SectionCard {
                     Text(
-                        text = "亮度最低值不会设为 0。窗口级亮度使用 1%，系统级亮度最低为 4/255，避免屏幕进入无法恢复的状态。真熄屏模式不修改亮度。",
+                        text = "亮度最低不会设为 0：窗口 1%，系统最低 4/255。",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -134,17 +142,29 @@ private fun ModeCard(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
+    val interaction = remember { MutableInteractionSource() }
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) Accent else Line,
+        animationSpec = tween(Motion.FADE_MS),
+        label = "border",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (selected) 1.5.dp else 1.dp,
+        animationSpec = tween(Motion.FADE_MS),
+        label = "borderWidth",
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .pressScale(interaction)
             .clip(RoundedCornerShape(22.dp))
             .background(if (selected) Panel else Panel.copy(alpha = 0.75f))
             .border(
-                width = if (selected) 1.5.dp else 1.dp,
-                color = if (selected) Accent else Line,
+                width = borderWidth,
+                color = borderColor,
                 shape = RoundedCornerShape(22.dp),
             )
-            .clickable(onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(20.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -204,7 +224,7 @@ private fun ModeCard(
         if (mode == ScreenMode.DIM) {
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "部分机型可能忽略窗口级亮度；此时可在设置中开启系统级备用。",
+                text = "部分机型会忽略窗口亮度，可在设置里开启系统级备用。",
                 color = Warn,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
@@ -222,7 +242,7 @@ private fun SelectionMark(selected: Boolean) {
             .border(1.5.dp, if (selected) Accent else Line, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) {
+        androidx.compose.animation.AnimatedVisibility(visible = selected) {
             Box(
                 Modifier
                     .size(11.dp)

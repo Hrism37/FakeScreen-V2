@@ -78,6 +78,9 @@ fun SettingsScreen(
     onVolumeShortcutStopChange: (Boolean) -> Unit,
     onOpenAccessibility: () -> Unit,
     onExperimentalAudioChange: (Boolean) -> Unit,
+    coverModeSync: Boolean,
+    coverKeyLabel: String?,
+    onCoverModeSyncChange: (Boolean) -> Unit,
     onGlobalBrightnessChange: (Boolean) -> Unit,
     onOpenOverlayPermission: () -> Unit,
     onOpenNotificationPermission: () -> Unit,
@@ -181,9 +184,9 @@ fun SettingsScreen(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = if (settings.noMaxSessionDuration) {
-                                "已关闭自动结束，会话持续到手动退出。"
+                                "不会自动结束。"
                             } else {
-                                "单位分钟，最小 0，没有最大值；0 也表示不自动结束。"
+                                "单位分钟；0 表示不自动结束。"
                             },
                             color = TextSecondary,
                             fontSize = 12.sp,
@@ -192,7 +195,7 @@ fun SettingsScreen(
                         Spacer(Modifier.height(6.dp))
                         SwitchRow(
                             title = "无最大会话时长",
-                            subtitle = "打开后忽略上面的分钟数，不会自动结束会话。",
+                            subtitle = "忽略上面的分钟数。",
                             checked = settings.noMaxSessionDuration,
                             onCheckedChange = onNoMaxSessionChange,
                         )
@@ -200,7 +203,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = Line.copy(alpha = 0.6f))
                     SwitchRow(
                         title = "异常后自动恢复亮度",
-                        subtitle = "应用重新启动或设备重启后，检查未完成的会话；仅当亮度仍是本应用写入的值时才恢复，不覆盖用户后来的修改。",
+                        subtitle = "重启后检查未完成会话；只恢复本应用写入的亮度。",
                         checked = settings.autoRestoreOnLaunch,
                         onCheckedChange = onAutoRestoreChange,
                     )
@@ -211,28 +214,28 @@ fun SettingsScreen(
                 SectionCard {
                     SwitchRow(
                         title = "音量键开启",
-                        subtitle = "空闲时同时按音量加和音量减，开始模拟息屏。应用在后台时生效需要开启无障碍服务。",
+                        subtitle = "同时按音量加和音量减。应用外生效需无障碍服务。",
                         checked = settings.volumeShortcutStartEnabled,
                         onCheckedChange = onVolumeShortcutStartChange,
                     )
                     HorizontalDivider(color = Line.copy(alpha = 0.6f))
                     SwitchRow(
                         title = "音量键关闭",
-                        subtitle = "会话中同时按音量加和音量减，结束模拟息屏。关闭动作不验证 PIN。",
+                        subtitle = "结束会话，不验证 PIN。",
                         checked = settings.volumeShortcutStopEnabled,
                         onCheckedChange = onVolumeShortcutStopChange,
                     )
                     HorizontalDivider(color = Line.copy(alpha = 0.6f))
                     ClickableRow(
                         title = "无障碍服务（应用外生效）",
-                        subtitle = "只监听音量加/减两个按键，不读取屏幕内容。开启后，应用在后台时也能用组合键开始会话。",
+                        subtitle = "只监听音量键，不读取屏幕内容。",
                         value = if (deviceInfo.volumeAccessibilityEnabled) "已开启" else "去开启",
                         valueColor = if (deviceInfo.volumeAccessibilityEnabled) Good else Warn,
                         onClick = onOpenAccessibility,
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "开启和关闭是独立开关，但都使用“音量加 + 音量减”组合键。关闭动作不需要 PIN，若更看重密码保护，请关闭“音量键关闭”。",
+                        text = "两个开关都用同一个组合键。关闭动作不需要 PIN。",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -243,7 +246,7 @@ fun SettingsScreen(
                 SectionLabel("屏幕与亮度")
                 SectionCard {
                     Text(
-                        text = "亮度控制优先使用悬浮窗的窗口级亮度，不写入系统设置，退出时随窗口自动失效。只有在开启下方备用开关并授予“修改系统设置”权限后，才会写入系统亮度。",
+                        text = "默认只改窗口亮度，不写系统设置。",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -251,7 +254,7 @@ fun SettingsScreen(
                     Spacer(Modifier.height(8.dp))
                     SwitchRow(
                         title = "系统级亮度备用",
-                        subtitle = "窗口级亮度在部分机型上可能不生效。开启后会临时修改系统亮度，并在退出时恢复原值和自动/手动模式；绝不低于 1/255。",
+                        subtitle = "部分机型窗口亮度无效时使用；退出会恢复原值。",
                         checked = settings.allowGlobalBrightnessFallback,
                         onCheckedChange = onGlobalBrightnessChange,
                     )
@@ -259,7 +262,7 @@ fun SettingsScreen(
                         HorizontalDivider(color = Line.copy(alpha = 0.6f))
                         ClickableRow(
                             title = "修改系统设置权限",
-                            subtitle = "仅在使用系统级亮度备用时需要",
+                            subtitle = "亮度备用需要",
                             value = "去授权",
                             valueColor = Warn,
                             onClick = onOpenWriteSettings,
@@ -271,7 +274,7 @@ fun SettingsScreen(
                 SectionLabel("防自动息屏")
                 SectionCard {
                     Text(
-                        text = "会话期间给黑色悬浮窗加上 FLAG_KEEP_SCREEN_ON，让屏幕保持点亮。这不会真正熄灭屏幕，因此比系统息屏更耗电；这是模拟息屏的必然代价。",
+                        text = "会话期间保持屏幕点亮，因此比系统息屏耗电。",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -279,9 +282,30 @@ fun SettingsScreen(
                     Spacer(Modifier.height(8.dp))
                     SwitchRow(
                         title = "实验性静音音频保活",
-                        subtitle = "默认关闭。循环播放 1 秒静音音频，部分机型会因此更积极地保持会话。可能增加耗电，且不保证生效，失败会自动回退。",
+                        subtitle = "默认关闭；可能增加耗电，不保证生效。",
                         checked = settings.experimentalAudioKeepAwake,
                         onCheckedChange = onExperimentalAudioChange,
+                    )
+                }
+
+                Spacer(Modifier.height(20.dp))
+                SectionLabel("皮套模式联动")
+                SectionCard {
+                    SwitchRow(
+                        title = "开始会话时取消皮套模式",
+                        subtitle = if (coverKeyLabel != null) {
+                            "结束会话时自动恢复。开关键：$coverKeyLabel"
+                        } else {
+                            "结束会话时自动恢复；需要 Shizuku。"
+                        },
+                        checked = coverModeSync,
+                        onCheckedChange = onCoverModeSyncChange,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "每次打开应用都会重置为关闭。",
+                        color = TextSecondary,
+                        fontSize = 12.sp,
                     )
                 }
 
@@ -298,7 +322,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = Line.copy(alpha = 0.6f))
                     ClickableRow(
                         title = "通知权限",
-                        subtitle = "前台服务通知与紧急退出入口",
+                        subtitle = "前台服务通知",
                         value = if (deviceInfo.notificationsEnabled) "已授权" else "去授权",
                         valueColor = if (deviceInfo.notificationsEnabled) Good else Warn,
                         onClick = onOpenNotificationPermission,
@@ -306,14 +330,14 @@ fun SettingsScreen(
                     HorizontalDivider(color = Line.copy(alpha = 0.6f))
                     ClickableRow(
                         title = "电池优化",
-                        subtitle = "请求忽略电池优化，降低后台被清理的概率",
+                        subtitle = "降低后台被清理的概率",
                         value = if (deviceInfo.batteryOptimizationIgnored) "已忽略" else "去设置",
                         valueColor = if (deviceInfo.batteryOptimizationIgnored) Good else TextSecondary,
                         onClick = onOpenBattery,
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "荣耀 / MagicOS：设置 → 应用 → 应用启动管理 → FakeScreen，关闭自动管理并允许自启动、关联启动、后台活动。不同系统版本路径可能不同。",
+                        text = "荣耀 / MagicOS：应用启动管理 → FakeScreen → 关闭自动管理，允许自启动与后台活动。",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -361,7 +385,7 @@ fun SettingsScreen(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "FakeScreen 用 Shizuku 做两件事：①「Shizuku 真熄屏」模式启动时，通过 shell 用户服务执行系统电源键；② PIN 连续错误 10 次时真正关闭屏幕。密码验证、悬浮窗和核心会话都不依赖 Shizuku。",
+                        text = "用途：真熄屏、PIN 错误过多时熄屏、皮套模式开关。核心功能不依赖 Shizuku。",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,
@@ -380,7 +404,7 @@ fun SettingsScreen(
                     HorizontalDivider(color = Line.copy(alpha = 0.6f))
                     ClickableRow(
                         title = "兼容性报告",
-                        subtitle = "屏幕尺寸、权限、Shizuku、已知限制",
+                        subtitle = "权限、Shizuku、已知限制",
                         value = "查看",
                         onClick = onOpenCompatibility,
                     )
@@ -391,14 +415,14 @@ fun SettingsScreen(
                 SectionCard {
                     ClickableRow(
                         title = "紧急退出方式",
-                        subtitle = "忘记 PIN 时如何安全退出（不验证密码）",
+                        subtitle = "忘记 PIN 时如何退出",
                         value = "查看",
                         onClick = { showEmergency = true },
                     )
                     HorizontalDivider(color = Line.copy(alpha = 0.6f))
                     ClickableRow(
                         title = "关于 FakeScreen",
-                        subtitle = "版本 ${BuildConfig.VERSION_NAME} · 不收集、不上传任何数据",
+                        subtitle = "版本 ${BuildConfig.VERSION_NAME} · 不收集数据",
                         value = null,
                     )
                 }

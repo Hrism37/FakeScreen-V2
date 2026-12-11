@@ -6,7 +6,7 @@ FakeScreen 是一个在真实 Android 设备上运行的“模拟息屏”工具
 - UI：Jetpack Compose + Material 3（深色）
 - 架构：MVVM + Repository，服务端会话状态机
 - 最低系统：Android 8.0（API 26），targetSdk 35
-- 版本：2.1.1 (versionCode 4)
+- 版本：2.2.0 (versionCode 5)
 
 ## 功能
 
@@ -20,6 +20,8 @@ FakeScreen 是一个在真实 Android 设备上运行的“模拟息屏”工具
 | PIN 设置、二次确认、修改、错误锁定 | 已实现 |
 | PBKDF2-HMAC-SHA256 + Android Keystore 加密存储 | 已实现 |
 | 音量加 + 音量减：开启/关闭两个独立开关 | 已实现 |
+| 皮套模式联动（Shizuku 改厂商开关，键名自动探测） | 已实现（未真机验证） |
+| 页面切换、按钮、PIN 键盘与黑屏过渡动画 | 已实现 |
 | 前台服务 + 常驻通知（不再提供免 PIN 的紧急结束） | 已实现 |
 | 悬浮窗丢失、进程被杀、重启后的恢复 | 已实现 |
 | 覆盖安装升级保留 PIN、设置与会话文件 | 已实现 |
@@ -147,6 +149,8 @@ app/src/main/java/com/fakescreen/app/
 
 2.1.0 / 2.1.1（黑屏优先、触摸显示 PIN、音量键开启/关闭、Shizuku 真熄屏、数字时长输入、无障碍音量键修复）已完成构建与单元测试，但**按用户要求停止真机测试**，未在设备上安装验证。
 
+2.2.0 新增皮套模式联动、界面精简与过渡动画，同样只完成构建，**皮套联动与动画均未真机验证**。皮套键名依赖运行时探测，荣耀 MagicOS 11 上是否命中需要真机确认。
+
 详见 [docs/DEVICE_TEST_2026-11-13.md](docs/DEVICE_TEST_2026-11-13.md) 与 [docs/TESTING.md](docs/TESTING.md)。
 
 未执行：
@@ -164,7 +168,7 @@ app/src/main/java/com/fakescreen/app/
 - 屏幕旋转：`DisplayManager` 监听 + Compose 自适应；
 - 状态栏/导航栏：`WindowInsetsController` 隐藏，可下滑临时呼出。
 
-2.0.0 已在荣耀平板（HONOR ROD2-W69 / MagicOS_11.0.0 / Android 17）上完成安装、UI 与 Shizuku 授权的部分验证；2.1.0 / 2.1.1 尚未真机验证。具体未验证项与预期风险见 [docs/MAGICOS11.md](docs/MAGICOS11.md)。
+2.0.0 已在荣耀平板（HONOR ROD2-W69 / MagicOS_11.0.0 / Android 17）上完成安装、UI 与 Shizuku 授权的部分验证；2.1.0 / 2.1.1 / 2.2.0 尚未真机验证。具体未验证项与预期风险见 [docs/MAGICOS11.md](docs/MAGICOS11.md)。
 
 ## 已知问题
 

@@ -6,6 +6,13 @@ import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -28,12 +35,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.fakescreen.app.ui.components.Motion
 import com.fakescreen.app.ui.screens.CompatibilityScreen
 import com.fakescreen.app.ui.screens.HomeScreen
 import com.fakescreen.app.ui.screens.ModeSelectScreen
 import com.fakescreen.app.ui.screens.PinSetupScreen
 import com.fakescreen.app.ui.screens.SettingsScreen
 import com.fakescreen.app.ui.theme.Ink
+
+private fun screenOrder(screen: String): Int = when (screen) {
+    SCREEN_HOME -> 0
+    SCREEN_SETTINGS -> 1
+    SCREEN_MODES -> 2
+    SCREEN_PIN -> 2
+    SCREEN_COMPAT -> 2
+    else -> 0
+}
 
 private const val SCREEN_HOME = "home"
 private const val SCREEN_SETTINGS = "settings"
@@ -60,6 +77,7 @@ fun FakeScreenRoot(vm: MainViewModel, activity: MainActivity) {
     val lastError by vm.lastError.collectAsStateWithLifecycle()
     val recoveryMessage by vm.recoveryMessage.collectAsStateWithLifecycle()
     val report by vm.report.collectAsStateWithLifecycle()
+    val coverKeyLabel by vm.coverKeyLabel.collectAsStateWithLifecycle()
 
     val overlayLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -154,7 +172,21 @@ fun FakeScreenRoot(vm: MainViewModel, activity: MainActivity) {
             .fillMaxSize()
             .background(Ink)
     ) {
-        when (screen) {
+        AnimatedContent(
+            targetState = screen,
+            transitionSpec = {
+                val forward = screenOrder(targetState) >= screenOrder(initialState)
+                val distance = if (forward) 1 else -1
+                (fadeIn(tween(Motion.PAGE_IN_MS)) +
+                    slideInHorizontally(tween(Motion.PAGE_IN_MS)) { it / 18 * distance })
+                    .togetherWith(
+                        fadeOut(tween(Motion.PAGE_OUT_MS)) +
+                            slideOutHorizontally(tween(Motion.PAGE_OUT_MS)) { -it / 24 * distance }
+                    )
+            },
+            label = "screen",
+        ) { current ->
+        when (current) {
             SCREEN_SETTINGS -> SettingsScreen(
                 settings = settings,
                 hasPin = hasPin,
@@ -177,6 +209,9 @@ fun FakeScreenRoot(vm: MainViewModel, activity: MainActivity) {
                 onVolumeShortcutStopChange = vm::setVolumeShortcutStop,
                 onOpenAccessibility = vm::openAccessibilitySettings,
                 onExperimentalAudioChange = vm::setExperimentalAudio,
+                coverModeSync = settings.coverModeSyncEnabled,
+                coverKeyLabel = coverKeyLabel,
+                onCoverModeSyncChange = vm::setCoverModeSync,
                 onGlobalBrightnessChange = vm::setAllowGlobalBrightness,
                 onOpenOverlayPermission = openOverlaySettings,
                 onOpenNotificationPermission = requestNotifications,
@@ -238,6 +273,7 @@ fun FakeScreenRoot(vm: MainViewModel, activity: MainActivity) {
             )
         }
 
+        }
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier

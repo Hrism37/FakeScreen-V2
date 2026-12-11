@@ -19,4 +19,10 @@ data class AppSettings(
     /** Volume Up + Down ends a session without a PIN. */
     val volumeShortcutStopEnabled: Boolean = true,
     val hasSeenSafetyNotice: Boolean = false,
+    /**
+     * Session-scoped switch: while on, starting a session turns the vendor
+     * flip-cover mode off and ending it normally turns the cover mode back on.
+     * Reset to false every time the app is opened, per product requirement.
+     */
+    val coverModeSyncEnabled: Boolean = false,
 )

@@ -1,5 +1,16 @@
 # 变更记录
 
+## 2.2.0 (versionCode 5) · 2026-12-12
+
+- **皮套模式联动**：新增开关「开始会话时取消皮套模式」。打开后，开始模拟息屏时通过 Shizuku 关闭厂商皮套开关，正常结束会话时自动恢复；崩溃或被系统杀死时不补开，避免误开。
+- **每次进入应用自动关闭该开关**：`MainActivity.onCreate` 无条件把它写回关闭，需要时在设置里重新打开。
+- **皮套键名自动探测**：厂商键名不写死，通过 Shizuku 的 shell 身份 dump `secure/global/system` 三个命名空间，按 `flip_cover` > `cover_mode` > `smart_cover` > `hw_cover` > `magic_cover` 的优先级挑一个，结果缓存在本地。写值后回读校验，`1`/`true` 两种写法会互相重试；读不回或写不进就当作不可用，不影响模拟息屏本身。
+- **AIDL 收窄**：`IScreenOffService` 只新增 `getSetting` / `putSetting` / `listSettings` 三个方法，命名空间走白名单，键名和值用严格字符集校验，不接受任意 shell 字符串。
+- **皮套开关不阻塞黑屏**：关闭皮套在后台协程里做（绑定 Shizuku 服务可能要几秒），恢复皮套放在黑色窗口移除之后，并用 `NonCancellable` 保证在 `stopSelf()` 前完成。
+- **动画**：页面切换改为 `AnimatedContent` 横向滑入 + 淡入（190ms / 130ms）；按钮按下轻微缩放；PIN 键盘淡入 + 缩放（180ms）；PIN 错误时键盘横向抖动；首页状态卡与模式卡片选中态改为颜色/边框过渡。
+- **文案精简**：首页、设置、模式选择、PIN 设置页删除说明性长段落，保留标题和关键提示。
+- 版本号升至 5，覆盖安装保留 PIN、设置和会话文件。
+
 ## 2.1.1 (versionCode 4) · 2026-11-14
 
 - **修复音量键组合无效**：无障碍服务不再用新的 `AccessibilityServiceInfo` 覆盖系统配置（这会丢失 `canRequestFilterKeyEvents` 能力），改为在原有对象上追加 flag。

@@ -138,6 +138,43 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setCoverModeSync(enabled: Boolean) {
+        viewModelScope.launch {
+            container.settingsRepository.setCoverModeSync(enabled)
+            if (enabled) probeCoverKey()
+            refreshReport()
+        }
+    }
+
+    /**
+     * The cover-mode switch is session-scoped by design: it is forced back to
+     * "off" every time the app is opened, so a previous session can never leave
+     * the device with an unexpected cover setting.
+     */
+    fun resetCoverModeSyncOnLaunch() {
+        viewModelScope.launch {
+            // Unconditional: the stored value may still be true from the last
+            // run, and the flow's initial value cannot be trusted here.
+            container.settingsRepository.setCoverModeSync(false)
+        }
+    }
+
+    private var coverProbeJob: kotlinx.coroutines.Job? = null
+
+    fun probeCoverKey() {
+        if (coverProbeJob?.isActive == true) return
+        coverProbeJob = viewModelScope.launch {
+            val key = runCatching { container.coverModeManager.probe() }.getOrNull()
+            _coverKeyLabel.value = key?.qualified
+            if (key == null && container.shizukuManager.isReady()) {
+                container.sessionState.postError("这台设备上没有找到皮套模式开关")
+            }
+        }
+    }
+
+    private val _coverKeyLabel = MutableStateFlow<String?>(null)
+    val coverKeyLabel: StateFlow<String?> = _coverKeyLabel.asStateFlow()
+
     fun setVolumeShortcutStart(enabled: Boolean) {
         viewModelScope.launch {
             container.settingsRepository.setVolumeShortcutStart(enabled)

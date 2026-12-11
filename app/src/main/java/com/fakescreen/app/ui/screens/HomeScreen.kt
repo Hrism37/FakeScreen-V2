@@ -1,5 +1,10 @@
 package com.fakescreen.app.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,10 +44,12 @@ import com.fakescreen.app.device.DeviceCompatibility
 import com.fakescreen.app.session.SessionUiState
 import com.fakescreen.app.shizuku.ShizukuManager
 import com.fakescreen.app.ui.components.ClickableRow
+import com.fakescreen.app.ui.components.Motion
 import com.fakescreen.app.ui.components.PrimaryButton
 import com.fakescreen.app.ui.components.SectionCard
 import com.fakescreen.app.ui.components.SectionLabel
 import com.fakescreen.app.ui.components.StatusDot
+import com.fakescreen.app.ui.theme.Accent
 import com.fakescreen.app.ui.theme.Bad
 import com.fakescreen.app.ui.theme.Good
 import com.fakescreen.app.ui.theme.Ink
@@ -104,7 +111,7 @@ fun HomeScreen(
                         letterSpacing = (-0.5).sp,
                     )
                     Text(
-                        text = "V2 · 本地模拟息屏",
+                        text = "V2 · 模拟息屏",
                         color = TextSecondary,
                         fontSize = 12.sp,
                     )
@@ -127,41 +134,44 @@ fun HomeScreen(
                         size = 9,
                     )
                     Text(
-                        text = if (session.active) "模拟息屏进行中" else "当前未模拟息屏",
+                        text = if (session.active) "模拟息屏中" else "未模拟息屏",
                         color = TextPrimary,
                         fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(start = 10.dp),
                     )
                 }
-                Spacer(Modifier.height(12.dp))
-                if (session.active) {
-                    Text(
-                        text = "模式：${session.mode.title} · 已运行 $elapsed",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                    )
-                    if (session.brightnessSummary.isNotBlank()) {
-                        Spacer(Modifier.height(5.dp))
-                        Text(
-                            text = session.brightnessSummary,
-                            color = TextSecondary,
-                            fontSize = 12.sp,
-                        )
+                Spacer(Modifier.height(10.dp))
+                AnimatedContent(
+                    targetState = session.active,
+                    transitionSpec = {
+                        fadeIn(tween(Motion.FADE_MS)).togetherWith(fadeOut(tween(Motion.FADE_MS)))
+                    },
+                    label = "status",
+                ) { active ->
+                    Column {
+                        if (active) {
+                            Text(
+                                text = "${session.mode.title} · $elapsed",
+                                color = TextSecondary,
+                                fontSize = 13.sp,
+                            )
+                            if (session.brightnessSummary.isNotBlank()) {
+                                Spacer(Modifier.height(4.dp))
+                                Text(
+                                    text = session.brightnessSummary,
+                                    color = TextSecondary,
+                                    fontSize = 12.sp,
+                                )
+                            }
+                        } else {
+                            Text(
+                                text = "屏幕保持点亮并显示纯黑覆盖层。",
+                                color = TextSecondary,
+                                fontSize = 13.sp,
+                            )
+                        }
                     }
-                    Spacer(Modifier.height(5.dp))
-                    Text(
-                        text = "屏幕现在是纯黑；轻触黑屏才会显示 PIN 键盘，输入正确 PIN 退出。",
-                        color = TextSecondary,
-                        fontSize = 12.sp,
-                    )
-                } else {
-                    Text(
-                        text = "开始后屏幕保持点亮，显示纯黑覆盖层，但不会真正关闭屏幕。",
-                        color = TextSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                    )
                 }
             }
 
@@ -175,7 +185,7 @@ fun HomeScreen(
             if (!hasPin) {
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    text = "首次使用需要先设置 4–8 位数字 PIN。",
+                    text = "先设置 4–8 位数字 PIN",
                     color = Warn,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 4.dp),
@@ -183,7 +193,7 @@ fun HomeScreen(
             }
 
             Spacer(Modifier.height(26.dp))
-            SectionLabel("会话设置")
+            SectionLabel("会话")
             SectionCard {
                 ClickableRow(
                     title = "默认模式",
@@ -194,7 +204,7 @@ fun HomeScreen(
                 HorizontalDivider(color = Line.copy(alpha = 0.6f))
                 ClickableRow(
                     title = "PIN 密码",
-                    subtitle = if (hasPin) "已设置，用于结束模拟息屏" else "尚未设置",
+                    subtitle = if (hasPin) "已设置" else "未设置",
                     value = if (hasPin) "修改" else "设置",
                     valueColor = if (hasPin) TextSecondary else Warn,
                     onClick = onOpenPin,
@@ -202,7 +212,7 @@ fun HomeScreen(
                 HorizontalDivider(color = Line.copy(alpha = 0.6f))
                 ClickableRow(
                     title = "Shizuku",
-                    subtitle = "可选增强；不可用时核心功能正常",
+                    subtitle = "可选增强",
                     value = shizukuStatus.label,
                     valueColor = shizukuColor(shizukuStatus),
                     onClick = onOpenShizuku,
@@ -214,7 +224,7 @@ fun HomeScreen(
             SectionCard {
                 ClickableRow(
                     title = "悬浮窗权限",
-                    subtitle = "纯黑覆盖层必需",
+                    subtitle = "覆盖层必需",
                     value = if (deviceInfo.overlayGranted) "已授权" else "去授权",
                     valueColor = if (deviceInfo.overlayGranted) Good else Bad,
                     onClick = onOpenOverlayPermission,
@@ -222,7 +232,7 @@ fun HomeScreen(
                 HorizontalDivider(color = Line.copy(alpha = 0.6f))
                 ClickableRow(
                     title = "通知权限",
-                    subtitle = "前台服务通知与紧急退出入口",
+                    subtitle = "前台服务通知",
                     value = if (deviceInfo.notificationsEnabled) "已授权" else "去授权",
                     valueColor = if (deviceInfo.notificationsEnabled) Good else Warn,
                     onClick = onOpenNotificationPermission,
@@ -230,7 +240,7 @@ fun HomeScreen(
                 HorizontalDivider(color = Line.copy(alpha = 0.6f))
                 ClickableRow(
                     title = "忽略电池优化",
-                    subtitle = "MagicOS 等系统可能限制后台运行",
+                    subtitle = "降低后台被清理的概率",
                     value = if (deviceInfo.batteryOptimizationIgnored) "已忽略" else "去设置",
                     valueColor = if (deviceInfo.batteryOptimizationIgnored) Good else TextSecondary,
                     onClick = onOpenBatterySettings,
@@ -238,7 +248,7 @@ fun HomeScreen(
                 HorizontalDivider(color = Line.copy(alpha = 0.6f))
                 ClickableRow(
                     title = "系统亮度写入",
-                    subtitle = "仅在开启“系统级亮度备用”时使用",
+                    subtitle = "仅亮度备用时使用",
                     value = if (deviceInfo.writeSettingsGranted) "已授权" else "未授权",
                     valueColor = if (deviceInfo.writeSettingsGranted) Good else TextSecondary,
                     onClick = onOpenWriteSettings,
@@ -248,24 +258,16 @@ fun HomeScreen(
             Spacer(Modifier.height(20.dp))
             SectionCard {
                 Text(
-                    text = "安全提示",
-                    color = TextPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = "屏幕保持点亮会增加耗电。忘记 PIN 时，可同时按音量加/减（需开启音量键关闭）、长按电源键，或等待计时器；通知栏不再提供免 PIN 退出。",
+                    text = "忘记 PIN：同时按音量加和音量减，或等待计时结束。",
                     color = TextSecondary,
                     fontSize = 12.sp,
                     lineHeight = 18.sp,
                 )
-                Spacer(Modifier.height(6.dp))
                 TextButton(
                     onClick = onOpenSettings,
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
                 ) {
-                    Text("查看完整说明", color = com.fakescreen.app.ui.theme.Accent, fontSize = 12.sp)
+                    Text("更多说明", color = Accent, fontSize = 12.sp)
                 }
             }
 

@@ -215,7 +215,7 @@ fun PinSetupScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding()
         ) {
-            TopBar(title = "PIN 安全", onBack = onBack)
+            TopBar(title = "PIN", onBack = onBack)
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxSize()
@@ -250,7 +250,7 @@ fun PinSetupScreen(
                             ErrorText(error, locked, lockedMillis, Modifier.fillMaxWidth())
                             Spacer(Modifier.height(14.dp))
                             Text(
-                                text = "PIN 仅用于退出模拟息屏，不是系统锁屏，也不会阻止电源键、来电或紧急呼叫。",
+                                text = "PIN 只用于退出模拟息屏，不是系统锁屏。",
                                 color = TextSecondary.copy(alpha = 0.7f),
                                 fontSize = 11.sp,
                                 lineHeight = 17.sp,

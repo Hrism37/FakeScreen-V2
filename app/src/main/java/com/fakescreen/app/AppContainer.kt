@@ -2,6 +2,7 @@ package com.fakescreen.app
 
 import android.content.Context
 import com.fakescreen.app.brightness.BrightnessManager
+import com.fakescreen.app.cover.CoverModeManager
 import com.fakescreen.app.data.SessionStore
 import com.fakescreen.app.data.SettingsRepository
 import com.fakescreen.app.device.DeviceCompatibility
@@ -23,6 +24,7 @@ class AppContainer(context: Context) {
     val passwordManager = PasswordManager(appContext)
     val brightnessManager = BrightnessManager(appContext)
     val shizukuManager = ShizukuManager(appContext)
+    val coverModeManager = CoverModeManager(appContext, shizukuManager)
     val sessionState = SessionStateHolder()
     val deviceCompatibility = DeviceCompatibility(appContext)
     val recoveryManager = RecoveryManager(

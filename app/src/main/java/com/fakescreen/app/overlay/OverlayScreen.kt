@@ -1,9 +1,13 @@
 package com.fakescreen.app.overlay
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,8 +46,10 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fakescreen.app.core.formatCountdown
+import com.fakescreen.app.ui.components.Motion
 import com.fakescreen.app.ui.components.PinDots
 import com.fakescreen.app.ui.components.PinKeypad
+import com.fakescreen.app.ui.components.shake
 import com.fakescreen.app.ui.theme.Bad
 import com.fakescreen.app.ui.theme.TextPrimary
 import com.fakescreen.app.ui.theme.TextSecondary
@@ -138,8 +144,10 @@ fun OverlayScreen(
 
         AnimatedVisibility(
             visible = revealed,
-            enter = fadeIn(animationSpec = tween(160)),
-            exit = fadeOut(animationSpec = tween(160)),
+            enter = fadeIn(tween(Motion.KEYPAD_MS)) +
+                scaleIn(tween(Motion.KEYPAD_MS), initialScale = 0.94f),
+            exit = fadeOut(tween(Motion.PAGE_OUT_MS)) +
+                scaleOut(tween(Motion.PAGE_OUT_MS), targetScale = 0.97f),
         ) {
             BoxWithConstraints(
                 modifier = Modifier
@@ -202,7 +210,7 @@ fun OverlayScreen(
                             )
                             Spacer(Modifier.width(7.dp))
                             Text(
-                                text = "输入 PIN 退出",
+                                text = "输入 PIN",
                                 color = Color(0xFF56606E),
                                 fontSize = 11.sp,
                                 letterSpacing = 1.5.sp,
@@ -255,7 +263,10 @@ private fun PinBlock(
     onDigit: (Char) -> Unit,
     onBackspace: () -> Unit,
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.shake(trigger = state.clearTick, enabled = state.isError),
+    ) {
         PinDots(
             length = state.pinLength,
             filled = input.length,
@@ -328,10 +339,9 @@ private fun InfoBlock(state: PinOverlayState, modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(18.dp))
         Text(
-            text = "再次轻触黑色区域可重新显示键盘；20 秒无操作自动隐藏。",
+            text = "20 秒无操作自动隐藏。",
             color = Color(0xFF3F4855),
             fontSize = 11.sp,
-            lineHeight = 17.sp,
         )
         if (state.failures >= 2) {
             Spacer(Modifier.height(22.dp))
@@ -343,7 +353,7 @@ private fun InfoBlock(state: PinOverlayState, modifier: Modifier = Modifier) {
 @Composable
 private fun EmergencyHint() {
     Text(
-        text = "忘记 PIN：同时按音量加和音量减可结束会话（需在设置中开启音量键快捷开关）。",
+        text = "忘记 PIN：同时按音量加和音量减。",
         color = Color(0xFF4A5361),
         fontSize = 10.sp,
         lineHeight = 15.sp,

@@ -4,6 +4,7 @@ import android.app.Service
 import android.provider.Settings
 import com.fakescreen.app.AppContainer
 import com.fakescreen.app.brightness.BrightnessManager
+import com.fakescreen.app.cover.CoverModeManager
 import com.fakescreen.app.core.AppConstants
 import com.fakescreen.app.core.AppLog
 import com.fakescreen.app.core.AppSettings
@@ -17,6 +18,8 @@ import com.fakescreen.app.security.VerifyResult
 import com.fakescreen.app.service.NotificationHelper
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
@@ -59,6 +62,8 @@ class ScreenSessionManager(
     private var started = false
     private var privacyLockRunning = false
     private var volumeStopEnabled = true
+    /** True when this session turned the vendor cover mode off and should turn it back on. */
+    private var coverModeSuppressed = false
 
     fun isActive(): Boolean = started && record != null
 
@@ -134,6 +139,12 @@ class ScreenSessionManager(
 
         record?.let { container.sessionState.setActive(it) }
         scheduleAutoStop(settings)
+
+        if (settings.coverModeSyncEnabled) {
+            // Runs off the critical path: binding the Shizuku service can take
+            // a few seconds and must not delay the black screen.
+            scope.launch { disableCoverMode() }
+        }
 
         if (downgraded) {
             NotificationHelper.notifyAlert(
@@ -338,6 +349,14 @@ class ScreenSessionManager(
                 "已达到最长会话时长，屏幕亮度已恢复。",
             )
         }
+        if (reason != StopReason.OVERLAY_LOST) {
+            // Only after the black screen is gone, so the panel is free to
+            // react to the cover switch again. NonCancellable because
+            // stopSelf() below tears this scope down.
+            withContext(NonCancellable) {
+                runCatching { restoreCoverMode() }
+            }
+        }
         AppLog.i("Session stopped: $reason")
         stopping = false
         service.stopSelf()
@@ -474,6 +493,43 @@ class ScreenSessionManager(
                     saved.originalBrightnessMode,
                 )
             }
+        }
+    }
+
+    /**
+     * Turns the vendor flip-cover switch off for the duration of the session.
+     *
+     * Purely best effort: if Shizuku is missing or the ROM exposes no cover
+     * key, the session continues and the user is told once, not on every start.
+     */
+    private suspend fun disableCoverMode() {
+        coverModeSuppressed = false
+        val result = runCatching { container.coverModeManager.setEnabled(false) }
+            .getOrElse { CoverModeManager.Result.ShizukuUnavailable }
+        when (result) {
+            is CoverModeManager.Result.Ok -> {
+                coverModeSuppressed = true
+                AppLog.i("Cover mode disabled for session")
+            }
+            CoverModeManager.Result.ShizukuUnavailable ->
+                AppLog.i("Cover mode sync skipped: Shizuku unavailable")
+            CoverModeManager.Result.KeyNotFound ->
+                AppLog.i("Cover mode sync skipped: no cover key on this device")
+            is CoverModeManager.Result.WriteFailed ->
+                AppLog.w("Cover mode write rejected by the system")
+        }
+    }
+
+    /** Re-enables the cover mode only if this session actually turned it off. */
+    private suspend fun restoreCoverMode() {
+        if (!coverModeSuppressed) return
+        coverModeSuppressed = false
+        val result = runCatching { container.coverModeManager.setEnabled(true) }
+            .getOrElse { CoverModeManager.Result.ShizukuUnavailable }
+        if (result is CoverModeManager.Result.Ok) {
+            AppLog.i("Cover mode restored after session")
+        } else {
+            AppLog.w("Cover mode could not be restored: $result")
         }
     }
 

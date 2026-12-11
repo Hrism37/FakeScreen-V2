@@ -135,7 +135,7 @@ class ShizukuManager(private val context: Context) {
             Status.NOT_INSTALLED -> "安装 Shizuku 后可启用“错误过多自动熄屏”等增强能力。"
             Status.NOT_RUNNING -> "Shizuku 已安装但服务未启动，请先通过无线调试启动 Shizuku。"
             Status.NO_PERMISSION -> "Shizuku 正在运行，需要授权 FakeScreen 后才能使用增强能力。"
-            Status.READY -> "增强能力可用：PIN 错误次数过多时可通过 Shizuku 用户服务真正关闭屏幕。"
+            Status.READY -> "增强能力可用：真熄屏、PIN 错误过多自动熄屏、皮套模式开关。"
             Status.ERROR -> "当前 Shizuku 版本或状态不受支持。"
         }
     }
@@ -193,6 +193,31 @@ class ShizukuManager(private val context: Context) {
         }
         AppLog.i("Shizuku screen off: $result")
         return result
+    }
+
+    /** Reads one system setting through the shell user service. Null when unavailable. */
+    suspend fun getSetting(namespace: String, key: String): String? {
+        val service = userService ?: bindAndAwait() ?: return null
+        return withContext(Dispatchers.IO) {
+            runCatching { service.getSetting(namespace, key) }.getOrNull()
+        }?.takeIf { it != "null" && it.isNotEmpty() }
+    }
+
+    /** Writes one system setting through the shell user service. */
+    suspend fun putSetting(namespace: String, key: String, value: String): Boolean {
+        if (!isReady()) return false
+        val service = userService ?: bindAndAwait() ?: return false
+        return withContext(Dispatchers.IO) {
+            runCatching { service.putSetting(namespace, key, value) }.getOrDefault(false)
+        }
+    }
+
+    /** Dumps `settings list <namespace>` for key discovery. */
+    suspend fun listSettings(namespace: String): String {
+        val service = userService ?: bindAndAwait() ?: return ""
+        return withContext(Dispatchers.IO) {
+            runCatching { service.listSettings(namespace) }.getOrDefault("")
+        }
     }
 
     private suspend fun bindAndAwait(): IScreenOffService? {
