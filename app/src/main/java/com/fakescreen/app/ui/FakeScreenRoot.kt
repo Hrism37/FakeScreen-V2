@@ -207,6 +207,14 @@ fun FakeScreenRoot(vm: MainViewModel, activity: MainActivity) {
                 onAutoRestoreChange = vm::setAutoRestore,
                 onVolumeShortcutStartChange = vm::setVolumeShortcutStart,
                 onVolumeShortcutStopChange = vm::setVolumeShortcutStop,
+                onFloatingBallChange = { enabled ->
+                    if (enabled && !deviceInfo.overlayGranted) {
+                        vm.setFloatingBallEnabled(true)
+                        openOverlaySettings()
+                    } else {
+                        vm.setFloatingBallEnabled(enabled)
+                    }
+                },
                 onOpenAccessibility = vm::openAccessibilitySettings,
                 onExperimentalAudioChange = vm::setExperimentalAudio,
                 coverModeSync = settings.coverModeSyncEnabled,

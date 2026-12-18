@@ -5,4 +5,6 @@
     <string name="channel_session_desc">显示正在进行的模拟息屏会话通知</string>
     <string name="channel_alerts">恢复与安全提醒</string>
     <string name="channel_alerts_desc">亮度恢复、异常退出等提醒</string>
+    <string name="channel_floating">悬浮球快捷开关</string>
+    <string name="channel_floating_desc">显示悬浮球时保持快捷开关服务运行</string>
 </resources>

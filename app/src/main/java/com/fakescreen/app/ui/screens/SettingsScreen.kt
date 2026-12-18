@@ -76,6 +76,7 @@ fun SettingsScreen(
     onAutoRestoreChange: (Boolean) -> Unit,
     onVolumeShortcutStartChange: (Boolean) -> Unit,
     onVolumeShortcutStopChange: (Boolean) -> Unit,
+    onFloatingBallChange: (Boolean) -> Unit,
     onOpenAccessibility: () -> Unit,
     onExperimentalAudioChange: (Boolean) -> Unit,
     coverModeSync: Boolean,
@@ -236,6 +237,28 @@ fun SettingsScreen(
                     Spacer(Modifier.height(8.dp))
                     Text(
                         text = "两个开关都用同一个组合键。关闭动作不需要 PIN。",
+                        color = TextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 18.sp,
+                    )
+                }
+
+                Spacer(Modifier.height(20.dp))
+                SectionLabel("悬浮球")
+                SectionCard {
+                    SwitchRow(
+                        title = "悬浮窗快捷开关",
+                        subtitle = if (deviceInfo.overlayGranted) {
+                            "显示在所有应用上方的悬浮球，点按开始模拟息屏；模拟息屏期间自动隐藏。"
+                        } else {
+                            "需要悬浮窗权限，授权后自动打开。"
+                        },
+                        checked = settings.floatingBallEnabled,
+                        onCheckedChange = onFloatingBallChange,
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "可拖动，位置会记住。开启后有常驻通知，可在通知里关闭。",
                         color = TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 18.sp,

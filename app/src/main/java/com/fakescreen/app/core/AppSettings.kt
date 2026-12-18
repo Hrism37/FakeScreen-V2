@@ -18,6 +18,8 @@ data class AppSettings(
     val volumeShortcutStartEnabled: Boolean = true,
     /** Volume Up + Down ends a session without a PIN. */
     val volumeShortcutStopEnabled: Boolean = true,
+    /** Show a draggable ball above other apps that starts a session when tapped. */
+    val floatingBallEnabled: Boolean = false,
     val hasSeenSafetyNotice: Boolean = false,
     /**
      * Session-scoped switch: while on, starting a session turns the vendor

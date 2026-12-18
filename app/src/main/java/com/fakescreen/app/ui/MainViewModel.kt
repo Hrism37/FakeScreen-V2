@@ -14,6 +14,7 @@ import com.fakescreen.app.core.AppLog
 import com.fakescreen.app.core.AppSettings
 import com.fakescreen.app.core.ScreenMode
 import com.fakescreen.app.device.DeviceCompatibility
+import com.fakescreen.app.floating.FloatingBallService
 import com.fakescreen.app.security.VerifyResult
 import com.fakescreen.app.service.FakeScreenService
 import com.fakescreen.app.shizuku.ShizukuManager
@@ -21,6 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
@@ -56,6 +58,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val _report = MutableStateFlow("")
     val report: StateFlow<String> = _report.asStateFlow()
 
+    /** Set when the user turns the ball on before granting the overlay permission. */
+    private var pendingFloatingBallEnable = false
+
     init {
         refreshAll()
     }
@@ -63,6 +68,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun onResume() {
         refreshAll()
         checkRecovery()
+        syncFloatingBallService()
     }
 
     fun refreshAll() {
@@ -187,6 +193,63 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             container.settingsRepository.setVolumeShortcutStop(enabled)
             refreshReport()
         }
+    }
+
+    /**
+     * Turns the floating shortcut ball on or off. Enabling requires the
+     * overlay permission; without it the stored switch stays off.
+     */
+    fun setFloatingBallEnabled(enabled: Boolean) {
+        val app = getApplication<Application>()
+        viewModelScope.launch {
+            if (enabled && !Settings.canDrawOverlays(app)) {
+                pendingFloatingBallEnable = true
+                container.sessionState.postError("请先授予悬浮窗权限")
+                return@launch
+            }
+            pendingFloatingBallEnable = false
+            container.settingsRepository.setFloatingBallEnabled(enabled)
+            if (enabled) startFloatingBallService() else stopFloatingBallService()
+        }
+    }
+
+    /**
+     * Called when the app returns to the foreground: keeps the ball service in
+     * line with the stored switch. If the overlay permission was revoked the
+     * service is stopped but the switch is kept for when permission returns.
+     */
+    fun syncFloatingBallService() {
+        viewModelScope.launch {
+            val canDraw = Settings.canDrawOverlays(getApplication<Application>())
+            if (pendingFloatingBallEnable) {
+                pendingFloatingBallEnable = false
+                if (canDraw) {
+                    container.settingsRepository.setFloatingBallEnabled(true)
+                    startFloatingBallService()
+                    return@launch
+                }
+            }
+            val enabled = container.settingsRepository.settings.first().floatingBallEnabled
+            if (enabled && canDraw) startFloatingBallService() else stopFloatingBallService()
+        }
+    }
+
+    private fun startFloatingBallService() {
+        val app = getApplication<Application>()
+        try {
+            ContextCompat.startForegroundService(
+                app,
+                Intent(app, FloatingBallService::class.java),
+            )
+        } catch (t: Throwable) {
+            AppLog.e("Unable to start floating ball service", t)
+            container.sessionState.postError("无法启动悬浮球：${t.javaClass.simpleName}")
+        }
+    }
+
+    private fun stopFloatingBallService() {
+        val app = getApplication<Application>()
+        runCatching { app.stopService(Intent(app, FloatingBallService::class.java)) }
     }
 
     fun openAccessibilitySettings() {

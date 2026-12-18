@@ -13,6 +13,7 @@ import com.fakescreen.app.R
 import com.fakescreen.app.core.AppConstants
 import com.fakescreen.app.core.AppLog
 import com.fakescreen.app.core.ScreenMode
+import com.fakescreen.app.floating.FloatingBallService
 import com.fakescreen.app.ui.MainActivity
 
 object NotificationHelper {
@@ -37,8 +38,19 @@ object NotificationHelper {
         ).apply {
             description = context.getString(R.string.channel_alerts_desc)
         }
+        val floatingChannel = NotificationChannel(
+            AppConstants.FLOATING_CHANNEL_ID,
+            context.getString(R.string.channel_floating),
+            NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            description = context.getString(R.string.channel_floating_desc)
+            setShowBadge(false)
+            enableVibration(false)
+            setSound(null, null)
+        }
         manager.createNotificationChannel(sessionChannel)
         manager.createNotificationChannel(alertChannel)
+        manager.createNotificationChannel(floatingChannel)
     }
 
     fun buildSessionNotification(
@@ -84,5 +96,43 @@ object NotificationHelper {
         } catch (t: Throwable) {
             AppLog.w("Unable to post alert notification", t)
         }
+    }
+
+    /** Ongoing notification of [FloatingBallService]; "关闭" also persists the off state. */
+    fun buildFloatingBallNotification(context: Context, sessionActive: Boolean): Notification {
+        val contentIntent = PendingIntent.getActivity(
+            context,
+            101,
+            Intent(context, MainActivity::class.java).addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            ),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val stopIntent = PendingIntent.getForegroundService(
+            context,
+            102,
+            Intent(context, FloatingBallService::class.java)
+                .setAction(AppConstants.ACTION_STOP_FLOATING_BALL),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Builder(context, AppConstants.FLOATING_CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(if (sessionActive) "悬浮球已暂停显示" else "悬浮球已开启")
+            .setContentText(
+                if (sessionActive) {
+                    "模拟息屏进行中，退出后悬浮球会重新出现"
+                } else {
+                    "点悬浮球开始模拟息屏，会话期间自动隐藏"
+                }
+            )
+            .setContentIntent(contentIntent)
+            .addAction(0, "关闭悬浮球", stopIntent)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .setShowWhen(false)
+            .setCategory(NotificationCompat.CATEGORY_SERVICE)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
+            .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+            .build()
     }
 }

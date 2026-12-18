@@ -11,12 +11,15 @@ object AppConstants {
 
     const val SESSION_CHANNEL_ID = "fakescreen_session"
     const val ALERT_CHANNEL_ID = "fakescreen_alerts"
+    const val FLOATING_CHANNEL_ID = "fakescreen_floating"
     const val SESSION_NOTIFICATION_ID = 4101
     const val ALERT_NOTIFICATION_ID = 4102
+    const val FLOATING_NOTIFICATION_ID = 4105
 
     const val ACTION_START_SESSION = "com.fakescreen.app.action.START_SESSION"
     const val ACTION_STOP_SESSION = "com.fakescreen.app.action.STOP_SESSION"
     const val ACTION_VOLUME_TOGGLE = "com.fakescreen.app.action.VOLUME_TOGGLE"
+    const val ACTION_STOP_FLOATING_BALL = "com.fakescreen.app.action.STOP_FLOATING_BALL"
     const val EXTRA_MODE = "extra_mode"
 
     const val SHIZUKU_REQUEST_CODE = 4103

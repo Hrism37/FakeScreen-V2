@@ -46,6 +46,7 @@ class SettingsRepository(private val context: Context) {
             prefs[Keys.AUTO_RESTORE] = next.autoRestoreOnLaunch
             prefs[Keys.VOLUME_START] = next.volumeShortcutStartEnabled
             prefs[Keys.VOLUME_STOP] = next.volumeShortcutStopEnabled
+            prefs[Keys.FLOATING_BALL] = next.floatingBallEnabled
             prefs[Keys.SEEN_SAFETY_NOTICE] = next.hasSeenSafetyNotice
             prefs[Keys.COVER_MODE_SYNC] = next.coverModeSyncEnabled
         }
@@ -79,6 +80,10 @@ class SettingsRepository(private val context: Context) {
         it.copy(volumeShortcutStopEnabled = enabled)
     }
 
+    suspend fun setFloatingBallEnabled(enabled: Boolean) = update {
+        it.copy(floatingBallEnabled = enabled)
+    }
+
     suspend fun setCoverModeSync(enabled: Boolean) = update {
         it.copy(coverModeSyncEnabled = enabled)
     }
@@ -97,6 +102,7 @@ class SettingsRepository(private val context: Context) {
             ?: this[Keys.LEGACY_VOLUME_SHORTCUT] ?: true,
         volumeShortcutStopEnabled = this[Keys.VOLUME_STOP]
             ?: this[Keys.LEGACY_VOLUME_SHORTCUT] ?: true,
+        floatingBallEnabled = this[Keys.FLOATING_BALL] ?: false,
         hasSeenSafetyNotice = this[Keys.SEEN_SAFETY_NOTICE] ?: false,
         coverModeSyncEnabled = this[Keys.COVER_MODE_SYNC] ?: false,
     )
@@ -110,6 +116,7 @@ class SettingsRepository(private val context: Context) {
         val NO_MAX_SESSION = booleanPreferencesKey("no_max_session_duration")
         val VOLUME_START = booleanPreferencesKey("volume_shortcut_start")
         val VOLUME_STOP = booleanPreferencesKey("volume_shortcut_stop")
+        val FLOATING_BALL = booleanPreferencesKey("floating_ball_enabled")
         /** Read-only migration from 2.1.0. */
         val LEGACY_VOLUME_SHORTCUT = booleanPreferencesKey("allow_volume_key_shortcut")
         val SEEN_SAFETY_NOTICE = booleanPreferencesKey("seen_safety_notice")

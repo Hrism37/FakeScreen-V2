@@ -62,6 +62,16 @@
             android:enabled="true"
             android:exported="false" />
 
+        <service
+            android:name=".floating.FloatingBallService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled floating shortcut ball that starts a simulated screen-off session and hides itself while a session is active." />
+        </service>
+
         <receiver
             android:name=".service.BootReceiver"
             android:enabled="true"
